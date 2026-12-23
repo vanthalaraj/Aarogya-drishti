@@ -52,7 +52,7 @@ docker compose up --build
 - App: http://localhost:8080
 - API docs: http://localhost:8000/docs
 
-## Option B: Run locally
+## Option B: Run locally (PostgreSQL)
 
 1. Install PostgreSQL 14+ and create the databases:
    ```bash
@@ -75,6 +75,24 @@ docker compose up --build
    npm run dev
    ```
    Open http://localhost:5173 (Vite proxies `/api` to port 8000).
+
+## Option C: Quick local demo (no PostgreSQL or Supabase setup needed)
+
+If `DATABASE_URL` is left blank (or still contains a placeholder), the backend automatically falls back to a local SQLite database (`backend/aarogya_drishti.db`). If `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` are left blank (or contain placeholders), uploaded and seeded images are stored locally under `backend/storage/`.
+
+```bash
+# Terminal 1 (backend)
+cd backend
+pip install -r requirements.txt
+uvicorn app.main:app --host 127.0.0.1 --port 8000
+
+# Terminal 2 (frontend)
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:5173 and log in with any demo account above (password `Demo@123`). Switch to PostgreSQL or Supabase later by filling in `backend/.env` and restarting the backend.
 
 ## AI image analysis (Ollama Cloud)
 
