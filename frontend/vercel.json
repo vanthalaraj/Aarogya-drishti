@@ -3,6 +3,10 @@
     {
       "source": "/api/:path*",
       "destination": "https://aarogya-drishti-six.vercel.app/:path*"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
     }
   ]
 }
