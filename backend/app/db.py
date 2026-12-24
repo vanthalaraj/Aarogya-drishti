@@ -1,6 +1,7 @@
 from sqlalchemy import create_engine
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
+from sqlalchemy.pool import StaticPool
 
 from .config import settings
 
@@ -12,6 +13,8 @@ def normalize_database_url(raw: str) -> str:
     - Supabase hosts (…supabase.co, …pooler.supabase.com) get sslmode=require when it is not set
     """
     raw = (raw or "").strip()
+    if not raw or "YOUR_POSTGRES_PASSWORD" in raw:
+        return "sqlite:///aarogya_drishti.db"
     if raw.startswith("postgres://"):
         raw = "postgresql://" + raw[len("postgres://"):]
     if raw.startswith("postgresql://"):
@@ -29,7 +32,10 @@ def normalize_database_url(raw: str) -> str:
 DATABASE_URL = normalize_database_url(settings.DATABASE_URL)
 
 # pool_pre_ping + pool_recycle keep connections healthy through cloud poolers (Supabase pgbouncer drops idle ones).
-engine = create_engine(DATABASE_URL, pool_pre_ping=True, pool_recycle=300)
+engine_kwargs = {"pool_pre_ping": True, "pool_recycle": 300}
+if DATABASE_URL.startswith("sqlite"):
+    engine_kwargs = {"connect_args": {"check_same_thread": False}, "poolclass": StaticPool}
+engine = create_engine(DATABASE_URL, **engine_kwargs)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 
 
@@ -43,6 +49,9 @@ def ensure_schema() -> None:
     Base.metadata.create_all() creates missing tables but never alters existing ones.
     """
     from sqlalchemy import text
+
+    if DATABASE_URL.startswith("sqlite"):
+        return
 
     with engine.begin() as conn:
         conn.execute(text("ALTER TABLE ai_analyses ADD COLUMN IF NOT EXISTS feedback TEXT"))

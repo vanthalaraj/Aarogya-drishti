@@ -2,11 +2,25 @@
 
 Needs SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY (server-side only, never ship to the browser).
 """
+from pathlib import Path
+
 import httpx
 
 from .config import settings
 
 _TIMEOUT = 30.0
+
+
+def _use_local_storage() -> bool:
+    return not settings.SUPABASE_URL or not settings.SUPABASE_SERVICE_ROLE_KEY
+
+
+def _local_path(key: str) -> Path:
+    root = Path(settings.STORAGE_DIR).resolve()
+    path = (root / key).resolve()
+    if path != root and root not in path.parents:
+        raise RuntimeError("Invalid local storage key")
+    return path
 
 
 def _base() -> str:
@@ -28,6 +42,9 @@ def _require() -> None:
 
 def ensure_bucket() -> None:
     """Create the private bucket if it does not exist yet (idempotent)."""
+    if _use_local_storage():
+        Path(settings.STORAGE_DIR).mkdir(parents=True, exist_ok=True)
+        return
     _require()
     r = httpx.post(
         f"{_base()}/bucket",
@@ -45,6 +62,11 @@ def ensure_bucket() -> None:
 
 
 def upload(key: str, data: bytes, content_type: str = "application/octet-stream") -> None:
+    if _use_local_storage():
+        path = _local_path(key)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        return
     _require()
     r = httpx.post(
         f"{_base()}/object/{settings.SUPABASE_BUCKET}/{key}",
@@ -58,6 +80,9 @@ def upload(key: str, data: bytes, content_type: str = "application/octet-stream"
 
 def download(key: str) -> bytes | None:
     """Return the object's bytes, or None if it does not exist."""
+    if _use_local_storage():
+        path = _local_path(key)
+        return path.read_bytes() if path.is_file() else None
     _require()
     r = httpx.get(
         f"{_base()}/object/authenticated/{settings.SUPABASE_BUCKET}/{key}",
