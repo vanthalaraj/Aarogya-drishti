@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -12,7 +13,11 @@ class Settings(BaseSettings):
     JWT_EXPIRE_MINUTES: int = 480
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://localhost:8080"
     # Images are stored in Supabase Storage (private bucket). STORAGE_DIR is only used by migrate_local_images.py.
-    STORAGE_DIR: str = str(Path(__file__).resolve().parents[1] / "storage")
+    STORAGE_DIR: str = (
+        "/tmp/aarogya-drishti-storage"
+        if os.getenv("VERCEL") or os.getenv("VERCEL_ENV")
+        else str(Path(__file__).resolve().parents[1] / "storage")
+    )
     SUPABASE_URL: str = ""
     SUPABASE_SERVICE_ROLE_KEY: str = ""
     SUPABASE_BUCKET: str = "patient-images"

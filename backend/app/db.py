@@ -1,3 +1,5 @@
+import os
+
 from sqlalchemy import create_engine
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
@@ -14,6 +16,8 @@ def normalize_database_url(raw: str) -> str:
     """
     raw = (raw or "").strip()
     if not raw or "YOUR_POSTGRES_PASSWORD" in raw:
+        if os.getenv("VERCEL") or os.getenv("VERCEL_ENV"):
+            return "sqlite:////tmp/aarogya_drishti.db"
         return "sqlite:///aarogya_drishti.db"
     if raw.startswith("postgres://"):
         raw = "postgresql://" + raw[len("postgres://"):]
